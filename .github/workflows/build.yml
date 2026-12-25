@@ -17,7 +17,31 @@ jobs:
       - name: Build APK
         run: |
           if [ -d EZE_CONTROLLER_V7 ]; then cd EZE_CONTROLLER_V7; fi
-          grep -rlE "1\.8|JVM_1_8|VERSION_1_8" --include="*.gradle" --include="*.kts" . | xargs -r sed -i 's/1\.8/17/g; s/JVM_1_8/JVM_17/g; s/VERSION_1_8/VERSION_17/g'
+          if [ -f app/build.gradle.kts ]; then
+          cat >> app/build.gradle.kts <<'EOF'
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+          }
+          EOF
+          elif [ -f app/build.gradle ]; then
+          cat >> app/build.gradle <<'EOF'
+          android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+          EOF
+          fi
           gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
